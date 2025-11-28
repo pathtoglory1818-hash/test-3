@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Malda College DCSA | Access Granted</title>
+    <!-- Load Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Custom Tailwind Configuration for Neon Colors and Inter Font --><script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'matrix-green': '#00ff41',
+                        'electric-blue': '#0070f3',
+                        'dark-void': '#000000', // Changed to pure black
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'glow': 'glow 1.5s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { 'box-shadow': '0 0 5px rgba(0, 112, 243, 0.5)' },
+                            '100%': { 'box-shadow': '0 0 20px rgba(0, 112, 243, 0.8), 0 0 30px rgba(0, 112, 243, 0.4)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Base Dark Background */
+        body {
+            background-color: theme('colors.dark-void');
+            color: white;
+            font-family: 'Inter', sans-serif;
+            position: relative; /* Needed for absolute canvas positioning */
+        }
+
+        /* Video Container for Intro Sequence */
+        #intro-video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: black;
+            z-index: 1000; /* Highest priority to cover everything */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #intro-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Ensures video fills screen */
+        }
+        
+        /* Canvas for background animation */
+        #background-canvas {
+            position: fixed; /* Use fixed so it covers the whole screen regardless of scroll */
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1; /* Below content */
+        }
+
+        /* Ensure content is readable and above the canvas */
+        .content-layer {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Neon Text Effect for Headings */
+        .neon-text {
+            text-shadow: 0 0 5px theme('colors.electric-blue'), 0 0 10px theme('colors.electric-blue'), 0 0 15px theme('colors.electric-blue');
+        }
+
+        /* Neon Blue Text Effect */
+        .neon-blue-text {
+            color: theme('colors.electric-blue'); /* Set the base color to electric blue */
+            text-shadow: 
+                0 0 5px theme('colors.electric-blue'),
+                0 0 15px theme('colors.electric-blue'),
+                0 0 30px rgba(0, 112, 243, 0.6), /* Stronger glow */
+                0 0 45px rgba(0, 112, 243, 0.4);
+            animation: pulse-neon 2s infinite alternate; /* Add a subtle pulse */
+        }
+
+        @keyframes pulse-neon {
+            0% {
+                text-shadow: 
+                    0 0 5px theme('colors.electric-blue'),
+                    0 0 15px theme('colors.electric-blue'),
+                    0 0 30px rgba(0, 112, 243, 0.6),
+                    0 0 45px rgba(0, 112, 243, 0.4);
+            }
+            100% {
+                text-shadow: 
+                    0 0 8px theme('colors.electric-blue'),
+                    0 0 20px theme('colors.electric-blue'),
+                    0 0 40px rgba(0, 112, 243, 0.8),
+                    0 0 60px rgba(0, 112, 243, 0.5);
+            }
+        }
+
+        /* Card Glow */
+        .card-glow {
+            border: 1px solid theme('colors.electric-blue');
+            box-shadow: 0 0 15px rgba(0, 112, 243, 0.5);
+            transition: all 0.3s ease;
+        }
+        .card-glow:hover {
+            box-shadow: 0 0 25px rgba(0, 112, 243, 0.8), 0 0 40px rgba(0, 112, 243, 0.6);
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- INTRO VIDEO CONTAINER (High Z-Index, fixed position) -->
+    <div id="intro-video-container" class="relative">
+        <video id="intro-video" muted autoplay playsinline>
+            <!-- IMPORTANT: Ensure your 'doc.mp4' file is correctly accessible here. -->
+            <source src="doc.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+        <!-- NEW AUDIO ELEMENT: Plays the music concurrently with the video -->
+        <audio id="intro-audio" loop>
+            <source src="doc.mp3" type="audio/mp3">
+            Your browser does not support the audio element.
+        </audio>
+        <button id="skip-button" class="absolute bottom-10 right-10 z-10 text-white bg-electric-blue/70 hover:bg-electric-blue px-6 py-2 rounded-lg font-bold transition duration-300 shadow-xl">
+            Skip Intro (System Override)
+        </button>
+    </div>
+
+    <!-- CANVAS ELEMENT for the background animation (z-index: 1) --><canvas id="background-canvas"></canvas>
+
+    <!-- Content Layer Container (z-index: 10) --><div class="content-layer" style="display: none;">
+
+        <!-- Navbar/Header: System Panel --><header class="p-4 border-b border-electric-blue/50 backdrop-blur-md sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <h1 class="text-xl font-extrabold text-electric-blue tracking-widest neon-text">
+                    MALDA COLLEGE <span class="text-matrix-green/70">CSA</span>
+                </h1>
+                <nav class="hidden md:flex space-x-6 text-sm">
+                    <a href="#welcome" class="text-gray-300 hover:text-matrix-green transition duration-300">/HOME</a>
+                    <a href="#curriculum" class="text-gray-300 hover:text-matrix-green transition duration-300">/PROGRAMS</a>
+                    <a href="#mission" class="text-gray-300 hover:text-matrix-green transition duration-300">/MISSION</a>
+                    <a href="#contact" class="text-gray-300 hover:text-matrix-green transition duration-300">/CONNECT</a>
+                </nav>
+                <button class="md:hidden text-electric-blue focus:outline-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area --><main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-24">
+
+            <!-- Hero Section: System Initialization --><section id="welcome" class="text-center pt-16 pb-24 relative overflow-hidden">
+                <!-- Background Blob/Glow Effect (Ensure this has a z-index higher than canvas but lower than text) --><div class="absolute inset-0 flex items-center justify-center z-10">
+                    <div class="w-72 h-72 sm:w-96 sm:h-96 bg-electric-blue/20 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse-slow"></div>
+                </div>
+
+                <div class="relative z-20">
+                    <p class="text-lg sm:text-xl font-mono mb-4 animate-bounce-in neon-blue-text">
+                        > STATUS: ONLINE | INITIATE SEQUENCE: FRESHER 2024
+                    </p>
+                    <h2 class="text-5xl sm:text-7xl lg:text-8xl font-black mb-6 tracking-tight leading-tight uppercase neon-text">
+                        <span class="block">Welcome to the</span>
+                        <span class="text-electric-blue">Core</span>
+                    </h2>
+                    <p class="text-xl sm:text-2xl text-gray-400 max-w-3xl mx-auto mb-10">
+                        You have accessed the central hub for the Department of Computer Science and Applications, Malda College. Your digital journey begins now.
+                    </p>
+                    <a href="#" class="inline-block px-10 py-4 bg-electric-blue text-dark-void font-bold text-lg rounded-full shadow-lg hover:bg-cyan-400 transition duration-300 transform hover:scale-105 animate-glow">
+                        ACCESS GRANTED
+                    </a>
+                </div>
+            </section>
+
+            <!-- Features Section: Core Modules --><section id="curriculum" class="pt-12">
+                <h3 class="text-4xl font-bold text-center mb-16 uppercase tracking-wider text-electric-blue/90">
+                    // CORE MODULES
+                </h3>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+
+                    <!-- Module 1: Data Streams (Coding) --><div class="p-6 bg-slate-800/50 rounded-xl card-glow backdrop-blur-sm">
+                        <div class="text-matrix-green mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-9 h-9"><path d="M6 16.5l-2-2.5 2-2.5"/><path d="M12 21v-4"/><path d="M18 16.5l2-2.5-2-2.5"/><path d="M15 21v-8"/><path d="M9 21v-8"/><path d="M12 3v3"/><path d="M8 12h8"/><path d="M15 3h6v4h-6z"/></svg>
+                        </div>
+                        <h4 class="text-2xl font-semibold mb-3 text-electric-blue">Data Streams (Coding)</h4>
+                        <p class="text-gray-400 text-sm">
+                            Master high-level programming languages and develop optimized algorithms. Initial focus on C/C++ and Python for foundational efficiency.
+                        </p>
+                        <span class="mt-4 inline-block text-matrix-green text-xs font-mono">STATUS: ACTIVE</span>
+                    </div>
+
+                    <!-- Module 2: Neural Net Simulation (AI/ML) --><div class="p-6 bg-slate-800/50 rounded-xl card-glow backdrop-blur-sm">
+                        <div class="text-matrix-green mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-9 h-9"><path d="M12 2v20"/><path d="M17 5H7"/><path d="M17 19H7"/><path d="M15 9H9"/><path d="M15 15H9"/></svg>
+                        </div>
+                        <h4 class="text-2xl font-semibold mb-3 text-electric-blue">Neural Net Simulation</h4>
+                        <p class="text-gray-400 text-sm">
+                            Explore the frontier of Artificial Intelligence and Machine Learning. Design and train predictive models for real-world data analysis.
+                        </p>
+                        <span class="mt-4 inline-block text-matrix-green text-xs font-mono">STATUS: PENDING UPGRADE</span>
+                    </div>
+
+                    <!-- Module 3: Cybernetic Systems (Networking) --><div class="p-6 bg-slate-800/50 rounded-xl card-glow backdrop-blur-sm">
+                        <div class="text-matrix-green mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-9 h-9"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.23a2 2 0 0 0 2-1.72l.44-4.23a2 2 0 0 0-.27-1.92L19 9.7V9z"/></svg>
+                        </div>
+                        <h4 class="text-2xl font-semibold mb-3 text-electric-blue">Cybernetic Systems</h4>
+                        <p class="text-gray-400 text-sm">
+                            Dissect the architecture of global networks and security protocols. Learn to build and defend distributed systems and cloud infrastructure.
+                        </p>
+                        <span class="mt-4 inline-block text-matrix-green text-xs font-mono">STATUS: ACTIVE</span>
+                    </div>
+
+                    <!-- Module 4: Quantum Labs (Research) --><div class="p-6 bg-slate-800/50 rounded-xl card-glow backdrop-blur-sm">
+                        <div class="text-matrix-green mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-9 h-9"><path d="M12 22a4 4 0 0 0 0-8c2.25 0 4-1.75 4-4s-1.75-4-4-4-4 1.75-4 4c0 2.5 1.75 4 4 4zm-8 4h8"/><path d="M12 12v-2"/></svg>
+                        </div>
+                        <h4 class="text-2xl font-semibold mb-3 text-electric-blue">Quantum Labs</h4>
+                        <p class="text-gray-400 text-sm">
+                            Engage in cutting-edge research projects. Access specialized lab environments for hardware, robotics, and advanced computing simulations.
+                        </p>
+                        <span class="mt-4 inline-block text-matrix-green text-xs font-mono">STATUS: CRITICAL</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Mission/Vision Section: Protocol --><section id="mission" class="pt-12 bg-slate-900/40 p-10 rounded-2xl shadow-2xl border border-matrix-green/30">
+                <div class="flex flex-col lg:flex-row items-center space-y-8 lg:space-y-0 lg:space-x-12">
+                    <!-- Icon/Visual --><div class="flex-shrink-0 text-matrix-green animate-pulse">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-16 h-16"><path d="M20 7h-2.95a2 2 0 0 1-1.42-.59L12 4l-3.63 2.41a2 2 0 0 1-1.42.59H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/></svg>
+                    </div>
+                    <!-- Text Content --><div>
+                        <h3 class="text-3xl font-bold mb-4 text-electric-blue">
+                            <span class="font-mono text-matrix-green">//</span> CORE PROTOCOL
+                        </h3>
+                        <p class="text-gray-300 text-lg">
+                            Our mission is to decode complexity and engineer the future. We are dedicated to translating theoretical knowledge into practical, high-impact digital solutions. Malda CSA is not just a department; it's a launchpad for **System Architects**, **Code Scientists**, and the next generation of **Tech Innovators**.
+                        </p>
+                        <div class="mt-4 border-l-4 border-matrix-green pl-4">
+                            <p class="text-sm font-mono text-gray-500">
+                                [OBJECTIVE: MAXIMIZE INTELLECTUAL OUTPUT]
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Call to Action: Enrollment --><section class="text-center pt-12 pb-8">
+                <h3 class="text-3xl sm:text-4xl font-extrabold mb-4 text-white">
+                    COMMENCE ENROLLMENT PROCESS
+                </h3>
+                <p class="text-lg text-gray-400 mb-8">
+                    The terminal is open. Follow the designated channel for your registration and orientation schedule.
+                </p>
+                <a href="https://www.maldacollege.ac.in/csa-admission" target="_blank" class="inline-block px-12 py-4 bg-matrix-green text-dark-void font-bold text-xl rounded-lg shadow-xl border border-matrix-green hover:bg-white hover:text-dark-void transition duration-300">
+                    <span class="animate-pulse">START HERE ></span>
+                </a>
+            </section>
+
+        </main>
+
+        <!-- Footer: System Logs & Contact --><footer id="contact" class="mt-24 p-8 border-t border-electric-blue/50 bg-slate-900/60">
+            <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+
+                <!-- Col 1: Department Info --><div>
+                    <h4 class="text-xl font-bold mb-4 text-electric-blue uppercase">CSA Access Point</h4>
+                    <p class="text-gray-400">
+                        Department of Computer Science and Applications<br>
+                        Malda College, Malda, West Bengal, India.
+                    </p>
+                </div>
+
+                <!-- Col 2: Contact Protocol --><div>
+                    <h4 class="text-xl font-bold mb-4 text-electric-blue uppercase">Contact Protocol</h4>
+                    <p class="text-gray-400 mb-2">
+                        <span class="font-mono text-matrix-green">EMAIL:</span> csa.malda.college@edu.in
+                    </p>
+                    <p class="text-gray-400">
+                        <span class="font-mono text-matrix-green">PHONE:</span> +91-XXX-XXXX-XXX (Admin)
+                    </p>
+                </div>
+
+                <!-- Col 3: Social/Links --><div>
+                    <h4 class="text-xl font-bold mb-4 text-electric-blue uppercase">Network Links</h4>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-300 hover:text-matrix-green transition duration-300">
+                            <!-- Simplified Sci-Fi/Tech Icon Placeholder --><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                            <span class="sr-only">Server Status</span>
+                        </a>
+                        <!-- UPDATED: Instagram Link -->
+                        <a href="https://www.instagram.com/granthadip_x_rez06?igsh=MTBiZm0zZGtpcmdvMg==" target="_blank" class="text-gray-300 hover:text-matrix-green transition duration-300">
+                            <!-- Instagram Icon (Simple Version) -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                            <span class="sr-only">Instagram Profile</span>
+                        </a>
+                        <a href="#" class="text-gray-300 hover:text-matrix-green transition duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H7"/><path d="M17 19H7"/><path d="M15 9H9"/><path d="M15 15H9"/></svg>
+                            <span class="sr-only">Repository</span>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+            <div class="text-center mt-12 pt-6 border-t border-gray-700/50">
+                <p class="text-xs text-gray-600 font-mono">
+                    [SYSTEM LOG: DEPT_CSA | GENERATED: 2024.08.15 | CODEBASE V.1.0]
+                </p>
+            </div>
+        </footer>
+    </div> <!-- End of content-layer --><script>
+        // --- Canvas Background Animation (Sci-Fi Code Rain) ---
+        const canvas = document.getElementById('background-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let columns;
+        let drops = []; // Array to store the y-position of each drop
+
+        const FONT_SIZE = 14;
+        // Characters including alphanumeric, numbers, and symbols for a technical look
+        const CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*()_+=-{}[]|\\:;"<>,.?/';
+        const RAIN_COLOR = '#00ff41'; // matrix-green
+
+        // Resize function
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+
+            // Calculate number of columns
+            columns = Math.floor(width / FONT_SIZE);
+            drops = [];
+            for (let i = 0; i < columns; i++) {
+                // Initialize drops at a random height, not just the top, for variety
+                drops[i] = Math.floor(Math.random() * height / FONT_SIZE);
+            }
+        }
+
+        // Animation Loop
+        function animate() {
+            // 1. Draw a slightly transparent black rectangle over the canvas
+            // This creates the essential "fading" trail effect for the code rain
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.font = FONT_SIZE + 'px monospace';
+            ctx.fillStyle = RAIN_COLOR;
+
+            // 2. Loop over each drop (column)
+            for (let i = 0; i < drops.length; i++) {
+                const text = CHARACTERS.charAt(Math.floor(Math.random() * CHARACTERS.length));
+                const x = i * FONT_SIZE;
+                const y = drops[i] * FONT_SIZE;
+
+                // 3. Draw the character
+                ctx.fillText(text, x, y);
+
+                // 4. Send the drop back to the top if it's off the screen,
+                // and add some randomness (0.975 chance of continuing the stream)
+                if (y > height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                
+                // 5. Increment the drop's y-position
+                drops[i]++;
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // --- Video Intro Logic ---
+        const introVideoContainer = document.getElementById('intro-video-container');
+        const introVideo = document.getElementById('intro-video');
+        const introAudio = document.getElementById('intro-audio'); // Reference to the new audio element
+        const skipButton = document.getElementById('skip-button');
+        const contentLayer = document.querySelector('.content-layer'); // Main page content
+
+        function transitionToMainContent() {
+            introVideoContainer.style.display = 'none'; // Hide video overlay
+            contentLayer.style.display = 'block'; // Show main content
+            
+            // Stop the video and audio when transition occurs
+            introVideo.pause();
+            introAudio.pause(); // Crucial: Stop the background music
+            
+            // Start the canvas background animation when content is visible
+            resizeCanvas();
+            animate();
+        }
+
+        // 1. Video ended transition
+        introVideo.addEventListener('ended', transitionToMainContent);
+
+        // 2. Skip button transition
+        skipButton.addEventListener('click', () => {
+            transitionToMainContent();
+        });
+
+        // 3. Handle loading/error state
+        introVideo.addEventListener('error', () => {
+            console.error("Video failed to load or unsupported format. Skipping intro.");
+            // If video fails (e.g., file not found), skip immediately
+            transitionToMainContent();
+        });
+
+        // The video is set to autoplay, but browsers often require user interaction to play media with audio.
+        window.addEventListener('load', () => {
+            introVideo.play().then(() => {
+                // Video started, attempt to play audio too
+                introAudio.play().catch(error => {
+                    console.warn("Audio autoplay failed. User interaction might be required.", error);
+                });
+            }).catch(error => {
+                // Video playback failed (likely muted/unmuted issue)
+                console.warn("Video autoplay failed. User interaction is required for playback.", error);
+                // Try playing audio anyway, just in case
+                introAudio.play().catch(error => {
+                    console.warn("Audio autoplay failed too.", error);
+                });
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            // Only recalculate canvas on resize if the main content is visible
+            if (contentLayer.style.display !== 'none') {
+                resizeCanvas(); 
+            }
+        });
+    </script>
+
+</body>
+</html>
